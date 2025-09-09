@@ -1,4 +1,6 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_firebase_workshop_sep2025/register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -8,14 +10,58 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _mobileController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
 
-  void _login() {
-    // Implement your login logic here
-    print('Email: ${_emailController.text}');
-    print('Password: ${_passwordController.text}');
-    // For a real app, you would typically call an authentication service
+  String? userName;
+  String? userMobile;
+  String? userPassword;
+
+  bool _isLoading = false;
+
+  Future _login(String userID) async {
+    if (_mobileController.text.isEmpty || _passwordController.text.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Please fill all empty fields."),
+          backgroundColor: Colors.orange,
+        ),
+      );
+    } else {
+      setState(() {
+        _isLoading = true;
+      });
+      await FirebaseFirestore.instance
+          .doc("users/$userID")
+          .get()
+          .then((doc) {
+            Map<String, dynamic>? docData = doc.data()!;
+
+            userName = docData['name'];
+            userMobile = docData['mobile'];
+            userPassword = docData['password'];
+
+            if (userPassword != _passwordController.text) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text("Check You Inputs")));
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text("Successfully Loged In!.")),
+              );
+            }
+          })
+          .onError((error, stackTrace) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text("Sorry, Something Went Wrong, Try Again Later!."),
+              ),
+            );
+          });
+      setState(() {
+        _isLoading = false;
+      });
+    }
   }
 
   @override
@@ -27,14 +73,17 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
-            children: <Widget>[
+            children: [
               // Star Logo
               const CircleAvatar(
                 radius: 60,
-                backgroundColor: Colors.transparent, // Make background transparent to show only the image
+                backgroundColor: Colors
+                    .transparent, // Make background transparent to show only the image
                 child: ClipOval(
                   child: Image(
-                    image: NetworkImage('https://i.ibb.co/1YkXYYNt/star-Code-512.jpg'), // Placeholder for your star logo
+                    image: NetworkImage(
+                      'https://i.ibb.co/1YkXYYNt/star-Code-512.jpg',
+                    ), // Placeholder for your star logo
                     fit: BoxFit.cover,
                     width: 120,
                     height: 120,
@@ -54,27 +103,30 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 10),
               const Text(
                 'Sign in to continue',
-                style: TextStyle(
-                  fontSize: 16,
-                  color: Colors.black54,
-                ),
+                style: TextStyle(fontSize: 16, color: Colors.black54),
               ),
               const SizedBox(height: 40),
               // Email Input
               TextField(
-                controller: _emailController,
+                controller: _mobileController,
                 keyboardType: TextInputType.emailAddress,
                 decoration: InputDecoration(
-                  labelText: 'Email',
-                  hintText: 'Enter your email',
-                  prefixIcon: const Icon(Icons.email_outlined, color: Colors.grey),
+                  labelText: 'Mobile',
+                  hintText: 'Enter your mobile',
+                  prefixIcon: const Icon(
+                    Icons.phone_android_outlined,
+                    color: Colors.grey,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
                   ),
                   filled: true,
                   fillColor: Colors.grey[200],
-                  contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 15),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 15,
+                    horizontal: 15,
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -85,14 +137,20 @@ class _LoginScreenState extends State<LoginScreen> {
                 decoration: InputDecoration(
                   labelText: 'Password',
                   hintText: 'Enter your password',
-                  prefixIcon: const Icon(Icons.lock_outline, color: Colors.grey),
+                  prefixIcon: const Icon(
+                    Icons.lock_outline,
+                    color: Colors.grey,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(10),
                     borderSide: BorderSide.none,
                   ),
                   filled: true,
                   fillColor: Colors.grey[200],
-                  contentPadding: const EdgeInsets.symmetric(vertical: 15, horizontal: 15),
+                  contentPadding: const EdgeInsets.symmetric(
+                    vertical: 15,
+                    horizontal: 15,
+                  ),
                 ),
               ),
               const SizedBox(height: 20),
@@ -100,7 +158,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: () {
-                    // Handle forgot password
                     print('Forgot Password?');
                   },
                   child: const Text(
@@ -114,7 +171,11 @@ class _LoginScreenState extends State<LoginScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: _login,
+                  onPressed: _isLoading
+                      ? null
+                      : () {
+                          _login(_mobileController.text);
+                        },
                   style: ElevatedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 15),
                     backgroundColor: Colors.blueAccent,
@@ -136,12 +197,16 @@ class _LoginScreenState extends State<LoginScreen> {
               const SizedBox(height: 20),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
-                children: <Widget>[
+                children: [
                   const Text("Don't have an account?"),
                   TextButton(
                     onPressed: () {
-                      // Navigate to signup page
-                      print('Sign Up');
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => RegisterScreen(),
+                        ),
+                      );
                     },
                     child: const Text(
                       'Sign Up',
@@ -159,7 +224,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    _emailController.dispose();
+    _mobileController.dispose();
     _passwordController.dispose();
     super.dispose();
   }
